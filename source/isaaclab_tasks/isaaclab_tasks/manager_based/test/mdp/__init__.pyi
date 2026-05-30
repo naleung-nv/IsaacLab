@@ -3,5 +3,20 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-from .rewards import *
+__all__ = [
+    "ArmAbsolutePositionAction",
+    "ArmAbsolutePositionActionCfg",
+    "GripperApproachAction",
+    "GripperApproachActionCfg",
+    "grasp_observation",
+    "franka_grasp_lift_reward",
+]
+
+# NOTE: the action configs (light-weight, USD/pxr-free) and the runtime classes (which pull in
+# isaaclab.assets -> pxr) live in separate modules on purpose. Building the env config only
+# touches the cfgs; the runtime classes are imported lazily by the managers after the app starts.
+from .actions import ArmAbsolutePositionAction, GripperApproachAction
+from .actions_cfg import ArmAbsolutePositionActionCfg, GripperApproachActionCfg
+from .observations import grasp_observation
+from .rewards import franka_grasp_lift_reward
 from isaaclab.envs.mdp import *

@@ -1,6 +1,79 @@
 Changelog
 ---------
 
+1.5.34 (2026-05-29)
+~~~~~~~~~~~~~~~~~~~
+
+Changed
+^^^^^^^
+
+* Reworked the ``Isaac-Test-v0`` manager-based task into a grasp-and-lift task ported from
+  the ``franka_cube`` direct environment (the proven-working configuration), replacing the
+  simplified notebook version that batted the cube out of the workspace. Specifically:
+
+  * **Control**: absolute per-joint arm position control around the default pose
+    (:class:`~isaaclab_tasks.manager_based.test.mdp.ArmAbsolutePositionAction`) and a gripper
+    "open-until-enclosed" state machine
+    (:class:`~isaaclab_tasks.manager_based.test.mdp.GripperApproachAction`), replacing the
+    relative all-joint action.
+  * **Reward**: staged grasp-shaping reward (reach-to-fingertip-midpoint, enclosure, grasp,
+    lift-progress, lift-to-height) gated on a valid grasp
+    (:class:`~isaaclab_tasks.manager_based.test.mdp.franka_grasp_lift_reward`), replacing the
+    reach/lift/goal-tracking reward. The goal-pose objective was dropped in favor of the
+    base task's lift-to-height objective.
+  * **Observations**: 41-D grasp-relative observation (fingertip/grasp-relative cube position,
+    enclosure and grasp gates) replacing the 33-D goal-relative observation.
+  * **Physics/actuators/contact**: actuator-tuned Franka (stiffened arm, much stiffer hand,
+    armature, velocity limits, gravity disabled), a 0.05 m high-friction rigid cube, and a
+    tuned Newton solver (``num_substeps=5``, ``impratio=100``, CCD on) with a high-friction
+    global contact material.
+
+
+1.5.33 (2026-05-29)
+~~~~~~~~~~~~~~~~~~~
+
+Changed
+^^^^^^^
+
+* Aligned the ``Isaac-Test-v0`` manager-based Franka cube task with the Newton
+  ``franka_cube`` reference notebook. Made the Newton (MuJoCo-Warp) backend the
+  ``default`` preset, switched to a 9-D relative joint-position action over all
+  joints, reduced the observation vector to 33-D (using the 3-D goal position),
+  changed the action penalty to action magnitude (:func:`~isaaclab.envs.mdp.action_l2`),
+  removed observation noise and the penalty curriculum, set control to 60 Hz via
+  ``decimation=2``, replaced the box table with a ground-plane-only scene, and
+  modeled the cube as a density-based articulation.
+
+Fixed
+^^^^^
+
+* Fixed the Franka gripper glitching/detaching in ``Isaac-Test-v0`` by driving the
+  joints with a new relative joint-position action that clamps the raw action to
+  ``[-1, 1]`` and clamps the resulting position target to the joint limits. The stock
+  :class:`~isaaclab.envs.mdp.actions.RelativeJointPositionAction` applies no such clamp,
+  so the stiff finger joints (~0-0.04 m travel) were commanded far past their stops.
+  The custom term's config uses a string ``class_type`` so the runtime class (and its
+  USD/``pxr`` imports) is only loaded after the app starts, which previously broke the
+  Kit visualizer by importing ``pxr`` before Isaac Sim's bundled USD was initialized.
+* Fixed the arm batting the cube out of the workspace in ``Isaac-Test-v0`` by restoring the
+  ``(0, 0, 0.1034)`` end-effector offset so the reach reward targets the fingertip grasp
+  point (TCP) instead of the ``panda_hand`` wrist origin.
+
+
+1.5.32 (2026-05-28)
+~~~~~~~~~~~~~~~~~~~
+
+Changed
+^^^^^^^
+
+* Converted the ``Isaac-Test-v0`` manager-based task scaffold into a Franka
+  cube pick-and-place environment with a learned gripper, randomized goal-pose
+  command, and staged reaching/lifting/goal-tracking rewards. Added the
+  ``Isaac-Test-Play-v0`` evaluation variant. The task uses a primitive box table
+  and a 60 Hz control rate so the cube rests stably and the policy trains under
+  both the PhysX and Newton (MuJoCo-Warp) physics presets.
+
+
 1.5.31 (2026-04-29)
 ~~~~~~~~~~~~~~~~~~~
 
